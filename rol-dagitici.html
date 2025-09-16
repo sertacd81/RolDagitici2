@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rol Dağıtıcı</title>
+<style>
+  body { margin:0; background:#0f172a; color:#e5e7eb; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  .wrap { max-width: 700px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 1.25rem; margin-bottom: 12px; }
+  .card { background:#111827; border:1px solid #1f2937; border-radius: 12px; padding:16px; margin-bottom:14px; }
+  label { display:block; margin-bottom:8px; font-weight:600; }
+  input[type=text] { width:100%; padding:10px; margin-bottom:14px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:#e5e7eb; }
+  button { width:100%; margin-top:12px; padding:14px; border:0; border-radius:12px; font-weight:700; background:#2563eb; color:#fff; cursor:pointer; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .slot { background:#0b1220; border:1px solid #243047; border-radius:12px; padding:14px; display:flex; justify-content:space-between; }
+  .name { font-weight:700; }
+  .role { font-weight:600; }
+  .hint { margin-top:10px; font-size:.9rem; color:#94a3b8; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Rol Dağıtıcı</h1>
+
+    <div class="card">
+      <label>Oyuncular (virgülle ayır)</label>
+      <input type="text" id="playersInput" value="Mert,Kaan,Yaman,Bartu" />
+      <label>Roller (virgülle ayır)</label>
+      <input type="text" id="rolesInput" value="Katil,Şerif,Köylü,Joker" />
+      <label class="hint"><input type="checkbox" id="noRepeat" /> Aynı rol üst üste gelmesin</label>
+      <button id="dealBtn">Rolleri Dağıt</button>
+    </div>
+
+    <div class="card">
+      <div id="board" class="row"></div>
+    </div>
+  </div>
+
+<script>
+  let lastAssignment = {};
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const r = (window.crypto && crypto.getRandomValues)
+        ? crypto.getRandomValues(new Uint32Array(1))[0] / 2**32
+        : Math.random();
+      const j = Math.floor(r*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+
+  function dealOneRound(){
+    const players = document.getElementById("playersInput").value.split(",").map(s=>s.trim()).filter(Boolean);
+    const roles   = document.getElementById("rolesInput").value.split(",").map(s=>s.trim()).filter(Boolean);
+    if(players.length !== roles.length){ alert("Oyuncu sayısı ve rol sayısı eşit olmalı!"); return; }
+
+    const noRepeat = document.getElementById("noRepeat").checked;
+    let shuffled = shuffle(roles);
+
+    if(noRepeat){
+      let tries=0;
+      while(tries<20){
+        let ok=true;
+        for(let i=0;i<players.length;i++){
+          if(lastAssignment[players[i]] === shuffled[i]) { ok=false; break; }
+        }
+        if(ok) break;
+        shuffled=shuffle(roles);
+        tries++;
+      }
+    }
+
+    const board=document.getElementById("board");
+    board.innerHTML="";
+    for(let i=0;i<players.length;i++){
+      const div=document.createElement("div");
+      div.className="slot";
+      div.innerHTML=`<span class="name">${players[i]}</span><span class="role">${shuffled[i]}</span>`;
+      board.appendChild(div);
+      lastAssignment[players[i]]=shuffled[i];
+    }
+    try{ if(navigator.vibrate) navigator.vibrate(10);}catch(e){}
+  }
+
+  document.getElementById("dealBtn").addEventListener("click", dealOneRound);
+  dealOneRound();
+</script>
+</body>
+</html>
